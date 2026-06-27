@@ -58,7 +58,6 @@ services:
       <<: *demo-env
       RENDER_POLL_SECONDS: ${RENDER_POLL_SECONDS:-2}
     depends_on:
-      #- llm-bridge
       - siem
       - ml
     volumes:
@@ -75,21 +74,6 @@ services:
     networks:
       - backend
     restart: unless-stopped
-
-  #llm-bridge:
-  #  <<: *demo-image
-  #  command: ["python", "/app/deploy/container-demo/bin/llm_bridge.py"]
-  #  environment:
-  #    UPSTREAM_LLM_ENDPOINT: ${DEMO_UPSTREAM_LLM_ENDPOINT:-}
-  #    UPSTREAM_LLM_BEARER_TOKEN: ""
-  #    UPSTREAM_LLM_BEARER_TOKEN_FILE: /run/honeypot-demo.env
-  #    LLM_BRIDGE_TIMEOUT: ${DEMO_LLM_BRIDGE_TIMEOUT:-300}
-  #    LLM_BRIDGE_PORT: "8080"
-  #  volumes:
-  #    - ./.env:/run/honeypot-demo.env:ro
-  #  networks:
-  #    - backend
-  #  restart: unless-stopped
 
   cowrie:
     image: docker.io/cowrie/cowrie:${COWRIE_IMAGE_TAG:-latest}
