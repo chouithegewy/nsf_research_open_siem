@@ -1,62 +1,166 @@
-Exploring the Integration of Artificial Intelligence and Data Analytics in Threat Detection
+Exploring the Integration of Artificial Intelligence and Data Analytics in Threat Detection: 
+Using Artificial Intelligence to Aid Triage
+
 By Nicholas Lee, Agustin Liscano, David Nunes-Childs
 
-Abstract
-Goal of this project: create a streamlined security monitoring and response pipeline, including a SIEM, locally hosted LLM, and a open-source threat intelligence platform.
-Rationale behind project: Regular SIEM’s can create alerts with a large amount of security data without context. Small and medium businesses can not afford full teams of analysts or suites of enterprise software
-Outcome: Have LLM generate analyst-facing summaries that can explain the alert, affected asset, evidence,response action,and recommended next steps
+CSULA - California State University, Los Angeles
+1
 
-Test Environment
-TPot Honeypot - Hosted on a Google Cloud Virtual Machine, contains multiple honeypots 
-Wazuh SIEM - Locally hosted SIEM,
-MISP - Locally hosted, used to store IOCs(Indicators of Compromise) .
-Locally hosted LLM
-
-Data Flow
-
+AGENDA
+Introduction
+06
+Research Platform
 Methodology
-Deploy TPot which starts collecting attack data, includes things like ssh attacks, malware attacks, and attacks on a website
-Set up automatic retrieval of logs to feed into SIEM
-Use logs to create IOCs to put into MISP
-Train local LLM off logs and MISP to detect attacks and be able to summarize SIEM alerts
+Data Source
+Data Flow
+ML/LLM/Demo
+05
+04
+03
+02
+01
+Conclusion
+07
+2
 
-Impact
-Have a more affordable version of a SOAR(Security Orchestration, Automation, and Response) so companies can better protect their assets and be able to take action when compromised.
+Nicholas Lee
+Senior CIS student at Cal State LA focused on cybersecurity, infrastructure, and practical threat detection systems.
 
-How we are Accomplishing this - TPot
-TPot is an open source honeypot that contains multiple different honeypots inside it
-When attackers compromise any of the honeypots, TPot logs it inside the virtual machine.
-Set up automation to pull logs from TPot to Wazuh SIEM
+David Nunes-Childs
+Senior Computer Science major at Cal State LA interested in cybersecurity (blue team).
+Agustin Liscano
+Senior year Computer Science student at Cal State LA with an interest in cybersecurity. 
+3
 
-How we are Accomplishing this - Wazuh
+Introduction
+4
+Goal: Create a streamlined security monitoring and response pipeline with LLM and Machine Learning assisted triage to reduce analyst workload. 
+Our Rationale: Regular security tools can create alerts with a large amount of security data without context. Small and medium businesses often can not afford full teams of analysts or suites of enterprise software to investigate these alerts or tune them.
+Abstract: creating an security monitoring and response pipeline based on locally hosted ai and open source tools a proof of concept for small and medium sized organizations. 
+We want to be able to have ai work for analysts in reducing their workload so that teams have more bandwidth to tackle more with less.
+Background: mature cybersecurity products are an enormous cost that small and medium sized organizations cannot afford. Oftentimes they neglect their security posture for this reason. We aim to address this with our project as a proof of concept that with AI, smaller orgs with smaller budgets and manpower can also have a mature security posture without the need of large teams and enterprise suite software.
+
+Wazuh
 
 Open Source SIEM
 Monitors logs pulled from TPot
 Will be tuned to properly detect when an attack is happening, if not tuned will give many false negatives.
+5
 
-How we are Accomplishing this - MISP
+Research Platform
+Hosted on a Google cloud virtual machine 
+Interfaces with our local server 
+Contains multiple types of honeypots to generate multiple logs types
+TPot Honeypot
+Hosted on our own local server 
+Used to store IOCs(Indicators of Compromise)
+MISP (Malware Information Sharing Platform)
+Hosted on our own local server
+Used to aggregate logs and generate events to investigate 
+Wazuh SIEM (Security Incident and Event Management)
+Hosted on our own local server 
+Used to summarize logs and give context
+LLM (Large Language Model) and dashboard
+6
+External research: TPot Honeypot
+Hosted on Google cloud
+Used to generate logs for us to process and train
+Publicly exposed
+Sends data to internal research platform for processing and analysis 
 
-Open source platform
-Able to access information about known attackers, malware, and tactics
-This will be used to better detect attacks by feeding this information into the LLM.
+Internal RP: Wazuh/Splunk SIEM
+Hosted on our own servers
+A place to view, generate, and sort through alerts based on the data fed to it by the honeypot
+MISP: 
+Open source threat intel
+Enriches data sent to the SIEM with tags to classify false flags or malicious behaviour
+Hosted on our own servers
+LLM 
+Hosted on our own hardware
+Does light investigation on alerts generated by the SIEM
 
-How we are Accomplishing this - LLM
+Methodology
+7
+Deploy TPot on Google Cloud virtual machine which starts collecting attack data.
+Set up automatic retrieval of logs to feed into locally hosted Wazuh SIEM on server
+Use logs to create IOCs to put into locally hosted MISP on server. Use MISP to tag logs from TPot.
+Locally hosted LLM on Framework desktop will be trained to detect attacks and summarize SIEM alerts.
+First we deploy Tpot on a Google Cloud Virtual machine, TPot then begins collecting attack data, including malware attacks, and website attacks
+We then set up a system to automatically retrieve the TPot logs to feed into our locally hosted Wazuh SIEM on our own server
+We can then use these logs to create IOC’s Indicators of Compromise to send to our locally hosted MISP, we can also take IOC’s already posted on MISP to tag our logs from TPot
 
-After SIEM has generated an attack alert
-LLM will take information from logs and MISP to generate summary report of alert
-Summary will include added context, evidence, and recommended next steps
+Then use these logs to train our locally hosted LLM to detect if attacks are happening, and to summarize the alerts generated on the SIEM from the logs
 
-Machine Learning - Endpoint Detection (In Progress)
-We are building an ML pipeline that turns raw honeypot and network logs into per-endpoint behavior profiles
-Events from Cowrie, Dionaea, Suricata, and Zeek are normalized and grouped into time windows per endpoint (attacker or defended host)
-Each window becomes a feature vector: login failures/successes, commands run, download and reverse-shell attempts, persistence attempts, scanner activity, bytes in/out, unique peers and ports, IDS alerts
-Windows are weak-labeled automatically from known attack signals, giving us a labeled training dataset (exported as CSV/JSON) without hand-labeling every event
-Current baseline: transparent heuristic risk scoring plus dependency-free robust anomaly detection (median absolute deviation), so every flagged endpoint comes with human-readable reasons
-Next step: train and compare classical ML models (e.g., Isolation Forest) against the heuristic baseline using precision/recall on the weak-labeled windows
+Data Source: TPot Honeypot
+Our data comes from a TPot honeypot instance on a Google Cloud virtual machine.
+TPot  is an open source honeypot that contains multiple different honeypots 
+When attackers compromise any of the honeypots, TPot logs it inside the virtual machine
 
-Machine Learning - Low Latency Network Analysis (Planned)
-Goal: detect attacks as they happen, not after batch log review
-The same feature pipeline supports short windows (down to 1 second) built directly from packet-level data, enabling near-real-time scoring of network behavior
-Lightweight, dependency-free scoring means detection can run on modest hardware alongside the SIEM, fitting the small/medium business budget constraint
-Planned evaluation: detection latency (time from attack activity to alert), alert volume per sensor per day, and false-positive rate on benign traffic
-Detections feed the same downstream path: SIEM alert, MISP IOC enrichment, then LLM-generated analyst summary, so fast detection still produces explainable output
+8
+More about our data source, comes from Tpot
+
+TPot is open source and contains multiple different kinds of honeypots 
+When attackers manage to compromise any of the honeypots, TPot logs the activity inside the virtual machine
+Logs contain information like timestamp, the source ip and port, destination, and protocol
+
+
+Data Flow on the Platform (H4L)
+9
+Locally Hosted
+Outside Source
+
+Summary of alert created by LLM using Python
+The llm we used and how we used it
+This is an example of a summary of a SIEM alert created by our LLM, the script uses the log that is bundled with the SIEM alert to send with a prompt to our LLM, the LLM then created the summary and sends it back to the server, right now we only have it so the summary is saved as a text file on our server
+
+How script works:
+Reads raw log from wazuh
+Loads it into json format
+Sends prompt to local LLM asking it to summarize log, give the evidence, and recommended next steps, sends json with payload
+
+LLM sends back response, script writes the output to a log
+
+
+
+
+11
+This is an example of a summary of a SIEM alert created by our LLM, the script uses the log that is bundled with the SIEM alert to send with a prompt to our LLM, the LLM then created the summary and sends it back to the server, right now we only have it so the summary is saved as a text file on our server
+
+How script works:
+Reads raw log from wazuh
+Loads it into json format
+Sends prompt to local LLM asking it to summarize log, give the evidence, and recommended next steps, sends json with payload
+
+LLM sends back response, script writes the output to a log
+
+Outcome
+Our ai assisted triage system can explain alerts and recommended next steps for remediation and runs on open source software. 
+Impact & Significance 
+Future Plans
+Have a dashboard integration into SIEM that displays summaries of logs. 
+
+Proper validation of results via human triage.
+
+Low automation for certain malicious events.
+
+Fine tuning model to be more reliable.
+
+12
+Proof that small and medium sized organizations have affordable options for cybersecurity posture.
+An alternative approach for agentic solutions for organizations that care about owning their data.
+
+
+
+
+THANK YOU
+Any questions?
+13
+
+references/tools used:
+
+ibm-granite/granite-4.0-tiny-preview · Hugging Face. (2026, April 29). Huggingface.co. https://huggingface.co/ibm-granite/granite-4.0-tiny-preview
+MISP. (n.d.). MISP - Malware Information Sharing Platform and Threat Sharing - The Open Source Threat Intelligence Platform. Misp-Project.org. https://www.misp-project.org/
+telekom-security/tpotce. (2020, December 10). GitHub. https://github.com/telekom-security/tpotce
+Wazuh. (2018). Wazuh. Wazuh. https://wazuh.com/
+
+14
