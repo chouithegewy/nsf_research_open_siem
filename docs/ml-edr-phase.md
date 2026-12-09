@@ -31,7 +31,7 @@ clears River ROC-AUC by a small margin.
 - Temporal train/test evaluation for River, raw Isolation Forest, and log-scaled
   Isolation Forest.
 - Leakage-free evaluation mode (`evaluate --exclude-rule-features`) that removes
-  the six weak-label-defining features from the model input to measure
+  the weak-label-defining features (9 of 33) from the model input to measure
   behavioral detection independent of the rule signal.
 - Train/calibration/test threshold tuning for the same scorers.
 - Threshold objectives for best F1, target false-positive rate, and target
@@ -372,6 +372,13 @@ are both model inputs and the weak-label definition, so they were suspected of
 inflating the evaluation metrics. The new `evaluate --exclude-rule-features`
 flag drops them from the model input (22 -> 16 features) while keeping the
 stored labels as ground truth.
+
+> Note (2026-06-27): this 2026-06-14 run reflects the 22-feature set from that
+> date. Eleven eBPF-derived features have since been added (33 total), three of
+> which (`privilege_changes`, `sensitive_file_writes`, `download_tool_execs`) are
+> also weak-label-defining, so `--exclude-rule-features` now drops 9 features
+> (33 -> 24). The numbers below predate the eBPF features and should be
+> re-measured before being cited.
 
 ```bash
 pixi run python -m honeypot_ai evaluate \

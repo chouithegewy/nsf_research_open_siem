@@ -233,6 +233,11 @@ def _add_tune_parser(parser: argparse.ArgumentParser) -> None:
         default=2000,
         help="Exclude windows before this year as likely placeholder timestamps. Defaults to 2000.",
     )
+    parser.add_argument(
+        "--exclude-rule-features",
+        action="store_true",
+        help="Exclude weak-label-defining features from the model input to measure leakage-free behavioral detection.",
+    )
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Tuning output format")
     parser.add_argument("--output", "-o", help="Optional tuning output path")
 
@@ -639,7 +644,7 @@ def _tune(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from honeypot_ai.endpoint import read_windows
-    from honeypot_ai.ml import tune_temporal_split
+    from honeypot_ai.ml import behavioral_feature_names, tune_temporal_split
 
     try:
         windows = read_windows(args.dataset)
@@ -653,6 +658,7 @@ def _tune(args: argparse.Namespace) -> int:
             target_alerts_per_day=args.target_alerts_per_day,
             seed=args.seed,
             min_year=args.min_year,
+            feature_names=behavioral_feature_names() if args.exclude_rule_features else None,
         )
         if args.format == "json":
             output = json.dumps(result, indent=2, sort_keys=True) + "\n"

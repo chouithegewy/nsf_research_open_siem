@@ -578,6 +578,7 @@ def tune_temporal_split(
     target_alerts_per_day: float = DEFAULT_TARGET_ALERTS_PER_DAY,
     seed: int = 42,
     min_year: int | None = 2000,
+    feature_names: Iterable[str] | None = None,
 ) -> dict[str, object]:
     threshold_objective = _normalize_threshold_objective(threshold_objective)
     raw_windows = list(windows)
@@ -610,6 +611,7 @@ def tune_temporal_split(
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import FunctionTransformer
 
+    model_feature_names = _resolve_feature_names(feature_names)
     train_end = max(1, min(len(window_list) - 2, int(len(window_list) * train_fraction)))
     calibration_end = max(train_end + 1, min(len(window_list) - 1, int(len(window_list) * (train_fraction + calibration_fraction))))
     train_windows = window_list[:train_end]
@@ -665,10 +667,10 @@ def tune_temporal_split(
         anomaly.HalfSpaceTrees(n_trees=25, height=8, window_size=max(16, min(250, len(fit_windows))), seed=seed),
     )
     for window in fit_windows:
-        river_model.learn_one(feature_vector(window))
-    river_train_scores = np.array([float(river_model.score_one(feature_vector(window))) for window in fit_windows], dtype=float)
-    river_calibration_scores = np.array([float(river_model.score_one(feature_vector(window))) for window in calibration_windows], dtype=float)
-    river_test_scores = np.array([float(river_model.score_one(feature_vector(window))) for window in test_windows], dtype=float)
+        river_model.learn_one(feature_vector(window, model_feature_names))
+    river_train_scores = np.array([float(river_model.score_one(feature_vector(window, model_feature_names))) for window in fit_windows], dtype=float)
+    river_calibration_scores = np.array([float(river_model.score_one(feature_vector(window, model_feature_names))) for window in calibration_windows], dtype=float)
+    river_test_scores = np.array([float(river_model.score_one(feature_vector(window, model_feature_names))) for window in test_windows], dtype=float)
     scorers[SCORER_RIVER] = _tuned_scorer_metrics(
         river_train_scores,
         river_calibration_scores,
@@ -689,9 +691,9 @@ def tune_temporal_split(
         target_alerts_per_day=target_alerts_per_day,
     )
 
-    fit_matrix = np.array([[feature_vector(window)[name] for name in FEATURE_NAMES] for window in fit_windows], dtype=float)
-    calibration_matrix = np.array([[feature_vector(window)[name] for name in FEATURE_NAMES] for window in calibration_windows], dtype=float)
-    test_matrix = np.array([[feature_vector(window)[name] for name in FEATURE_NAMES] for window in test_windows], dtype=float)
+    fit_matrix = np.array([[feature_vector(window, model_feature_names)[name] for name in model_feature_names] for window in fit_windows], dtype=float)
+    calibration_matrix = np.array([[feature_vector(window, model_feature_names)[name] for name in model_feature_names] for window in calibration_windows], dtype=float)
+    test_matrix = np.array([[feature_vector(window, model_feature_names)[name] for name in model_feature_names] for window in test_windows], dtype=float)
     if len(fit_windows) >= 2:
         raw_isolation = IsolationForest(random_state=seed, contamination="auto")
         raw_isolation.fit(fit_matrix)
@@ -745,6 +747,10 @@ def tune_temporal_split(
         scorers[SCORER_ISOLATION_LOG1P] = skipped
 
     result["scorers"] = scorers
+    result["features"] = {
+        "used": list(model_feature_names),
+        "excluded": [name for name in FEATURE_NAMES if name not in set(model_feature_names)],
+    }
     result["best_scorers"] = _best_tuned_scorers(scorers, phase="test")
     return result
 

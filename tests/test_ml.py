@@ -52,6 +52,21 @@ class EndpointMLTests(unittest.TestCase):
         self.assertEqual(vector["event_count"], window.features["event_count"])
         self.assertNotIn("suricata_alerts", vector)
 
+    def test_feature_set_counts_are_pinned(self) -> None:
+        # Pin the feature-set sizes so adding a feature forces an explicit update
+        # instead of silently changing the leakage-free experiment and the docs.
+        from honeypot_ai.ml import LABEL_DEFINING_FEATURES, behavioral_feature_names
+
+        self.assertEqual(len(FEATURE_NAMES), 33)
+        self.assertEqual(len(LABEL_DEFINING_FEATURES), 9)
+        self.assertTrue(set(LABEL_DEFINING_FEATURES).issubset(FEATURE_NAMES))
+
+        behavioral = behavioral_feature_names()
+        self.assertEqual(len(behavioral), len(FEATURE_NAMES) - len(LABEL_DEFINING_FEATURES))
+        self.assertEqual(len(behavioral), 24)
+        self.assertEqual(set(behavioral), set(FEATURE_NAMES) - set(LABEL_DEFINING_FEATURES))
+        self.assertFalse(set(behavioral) & set(LABEL_DEFINING_FEATURES))
+
     def test_endpoint_window_json_round_trip(self) -> None:
         events = parse_file(ROOT / "sample_logs" / "honeypot.ndjson")
         windows = build_endpoint_windows(events, protected_cidrs=["10.0.5.0/24"])
@@ -288,6 +303,33 @@ class EndpointMLTests(unittest.TestCase):
             self.assertEqual(scorers[scorer]["threshold_source"], "calibration_target_fpr")
             calibration = scorers[scorer]["calibration"]
             self.assertEqual(calibration["false_positive_rate"], 0.0)
+
+    @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
+    def test_tune_ignores_excluded_features(self) -> None:
+        from honeypot_ai.ml import SCORER_RIVER, behavioral_feature_names, tune_temporal_split
+
+        feature_names = behavioral_feature_names()
+        base = _synthetic_temporal_windows()
+        # Mutate only the excluded label-defining features; behavioral features unchanged.
+        mutated = [
+            replace(window, features={**window.features, "suricata_alerts": 42.0, "reverse_shells": 9.0})
+            for window in base
+        ]
+
+        base_result = tune_temporal_split(
+            base, train_fraction=0.4, calibration_fraction=0.3, feature_names=feature_names
+        )
+        mutated_result = tune_temporal_split(
+            mutated, train_fraction=0.4, calibration_fraction=0.3, feature_names=feature_names
+        )
+
+        self.assertEqual(base_result["features"]["used"], list(feature_names))
+        self.assertIn("suricata_alerts", base_result["features"]["excluded"])
+        # Mutating only excluded features must not change held-out test metrics.
+        self.assertEqual(
+            base_result["scorers"][SCORER_RIVER]["test"]["roc_auc"],
+            mutated_result["scorers"][SCORER_RIVER]["test"]["roc_auc"],
+        )
 
     @unittest.skipUnless(HAS_ML_DEPS and HAS_DUCKDB, "ML and DuckDB dependencies are not installed")
     def test_duckdb_ml_store(self) -> None:
